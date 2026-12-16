@@ -57,7 +57,13 @@ if(Python3_FOUND)
     endif()
     add_odbg_plugin(odbg-python)
     if(MSVC AND _pydlib)
-        target_link_directories(odbg-python PRIVATE "${CMAKE_BINARY_DIR}/pylib")
+        target_link_directories(odbg-python PRIVATE "${CMAKE_BINARY_DIR}/pylib" "${_pyprefix}/libs")
+        # _DEBUG makes pyconfig.h auto-link the (nonexistent) debug import
+        # lib and turns Py_DECREF into calls to debug-only CPython exports
+        # (_Py_NegativeRefcount, _Py_DECREF_DecRefTotal) that a release
+        # python3xx.dll does not have. Build this target against the
+        # release ABI in every config.
+        target_compile_options(odbg-python PRIVATE $<$<CONFIG:Debug>:/U_DEBUG>)
     endif()
     target_include_directories(odbg-python PRIVATE ${Python3_INCLUDE_DIRS})
     target_link_libraries(odbg-python PRIVATE ${Python3_LIBRARIES})
