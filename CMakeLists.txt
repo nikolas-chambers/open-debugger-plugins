@@ -37,7 +37,10 @@ add_odbg_plugin(odbg-anti_anti)
 # skipped and the rest of the build is unaffected. When built, the Python SDK
 # package and the example pyplugins/ + scripts/ are shipped next to the DLL.
 find_package(Python3 QUIET COMPONENTS Development.Embed)
-if(Python3_FOUND)
+# Debug builds need a debug CPython (python3xx_d.lib + debug-only exports),
+# which python.org does not ship; CI turns this off for Debug.
+option(ODBG_PYTHON_PLUGIN "Build the odbg-python plugin" ON)
+if(Python3_FOUND AND ODBG_PYTHON_PLUGIN)
     # The python.org installer ships only the release import lib. It is
     # linked explicitly below for every config, and Debug builds also need
     # a python3xx_d.lib sitting on the link path: CPython's pyconfig.h
