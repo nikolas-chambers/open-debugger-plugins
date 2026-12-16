@@ -40,15 +40,16 @@ find_package(Python3 QUIET COMPONENTS Development.Embed)
 if(Python3_FOUND)
     # The python.org installer ships only the release import lib; a Debug
     # build otherwise asks the linker for python3xx_d.lib, which does not
-    # exist. Fall back to the release lib when the debug one is missing.
-    # (Python3_LIBRARIES is a generator expression on multi-config
-    # generators, so go through the DEBUG/RELEASE variables instead.)
-    if(MSVC AND Python3_LIBRARY_RELEASE)
-        if(NOT Python3_LIBRARY_DEBUG OR NOT EXISTS "${Python3_LIBRARY_DEBUG}")
-            set(Python3_LIBRARY_DEBUG "${Python3_LIBRARY_RELEASE}")
+    # exist (and the DEBUG/RELEASE variables FindPython3 reports do not
+    # reliably override that). Link the release import lib from the Python
+    # prefix directly, for every config.
+    if(MSVC)
+        get_filename_component(_pyprefix "${Python3_INCLUDE_DIRS}" DIRECTORY)
+        set(_pyrellib "${_pyprefix}/libs/python${Python3_VERSION_MAJOR}${Python3_VERSION_MINOR}.lib")
+        message(STATUS "odbg-python: release lib '${_pyrellib}' (DEBUG='${Python3_LIBRARY_DEBUG}' RELEASE='${Python3_LIBRARY_RELEASE}')")
+        if(EXISTS "${_pyrellib}")
+            set(Python3_LIBRARIES "${_pyrellib}")
         endif()
-        set(Python3_LIBRARIES
-            "$<$<CONFIG:Debug>:${Python3_LIBRARY_DEBUG}>$<$<NOT:$<CONFIG:Debug>>:${Python3_LIBRARY_RELEASE}>")
     endif()
     add_odbg_plugin(odbg-python)
     target_include_directories(odbg-python PRIVATE ${Python3_INCLUDE_DIRS})
