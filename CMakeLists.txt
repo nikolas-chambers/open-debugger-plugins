@@ -44,7 +44,7 @@ if(Python3_FOUND)
     # (Python3_LIBRARIES is a generator expression on multi-config
     # generators, so go through the DEBUG/RELEASE variables instead.)
     if(MSVC AND Python3_LIBRARY_RELEASE)
-        if(Python3_LIBRARY_DEBUG AND NOT EXISTS "${Python3_LIBRARY_DEBUG}")
+        if(NOT Python3_LIBRARY_DEBUG OR NOT EXISTS "${Python3_LIBRARY_DEBUG}")
             set(Python3_LIBRARY_DEBUG "${Python3_LIBRARY_RELEASE}")
         endif()
         set(Python3_LIBRARIES
