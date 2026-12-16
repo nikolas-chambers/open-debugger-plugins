@@ -38,6 +38,19 @@ add_odbg_plugin(odbg-anti_anti)
 # package and the example pyplugins/ + scripts/ are shipped next to the DLL.
 find_package(Python3 QUIET COMPONENTS Development.Embed)
 if(Python3_FOUND)
+    # The python.org installer ships only the release import lib; a Debug
+    # build otherwise asks the linker for python3xx_d.lib, which does not
+    # exist. Fall back to the release lib when the debug one is missing.
+    if(MSVC)
+        set(_pylibs "")
+        foreach(_lib IN LISTS Python3_LIBRARIES)
+            if(_lib MATCHES "_d\\.(lib|a)$" AND NOT EXISTS "${_lib}")
+                string(REGEX REPLACE "_d\\.(lib|a)$" ".\\1" _lib "${_lib}")
+            endif()
+            list(APPEND _pylibs "${_lib}")
+        endforeach()
+        set(Python3_LIBRARIES ${_pylibs})
+    endif()
     add_odbg_plugin(odbg-python)
     target_include_directories(odbg-python PRIVATE ${Python3_INCLUDE_DIRS})
     target_link_libraries(odbg-python PRIVATE ${Python3_LIBRARIES})
