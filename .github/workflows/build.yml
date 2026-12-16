@@ -41,16 +41,26 @@ jobs:
         working-directory: open-debugger
         run: git submodule update --init --recursive
 
+      # Pin Python to the matrix architecture: the runner's default
+      # FindPython3 otherwise picks a mismatched-arch install (x64 libs
+      # into a Win32 target), which links nothing.
+      - name: Set up Python (${{ matrix.arch }})
+        uses: actions/setup-python@v5
+        id: py
+        with:
+          python-version: '3.12'
+          architecture: ${{ matrix.arch == 'x64' && 'x64' || 'x86' }}
+
       - name: Build the host (odbg.lib)
         working-directory: open-debugger
         run: |
-          cmake -S . -B build -G "Visual Studio 17 2022" -A ${{ matrix.arch }}
+          cmake -S . -B build -G "Visual Studio 17 2022" -A ${{ matrix.arch }} -DPython3_EXECUTABLE="${{ steps.py.outputs.python-path }}"
           cmake --build build --config ${{ matrix.config }} --target odbg --parallel
 
       - name: Build the plugin(s)
         working-directory: plugin
         run: |
-          cmake -S . -B build -G "Visual Studio 17 2022" -A ${{ matrix.arch }} -DODBG_ROOT="${{ github.workspace }}/open-debugger"
+          cmake -S . -B build -G "Visual Studio 17 2022" -A ${{ matrix.arch }} -DPython3_EXECUTABLE="${{ steps.py.outputs.python-path }}" -DODBG_ROOT="${{ github.workspace }}/open-debugger"
           cmake --build build --config ${{ matrix.config }} --parallel
 
       - name: Stage artifacts

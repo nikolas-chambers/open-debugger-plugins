@@ -41,15 +41,14 @@ if(Python3_FOUND)
     # The python.org installer ships only the release import lib; a Debug
     # build otherwise asks the linker for python3xx_d.lib, which does not
     # exist. Fall back to the release lib when the debug one is missing.
-    if(MSVC)
-        set(_pylibs "")
-        foreach(_lib IN LISTS Python3_LIBRARIES)
-            if(_lib MATCHES "_d\\.(lib|a)$" AND NOT EXISTS "${_lib}")
-                string(REGEX REPLACE "_d\\.(lib|a)$" ".\\1" _lib "${_lib}")
-            endif()
-            list(APPEND _pylibs "${_lib}")
-        endforeach()
-        set(Python3_LIBRARIES ${_pylibs})
+    # (Python3_LIBRARIES is a generator expression on multi-config
+    # generators, so go through the DEBUG/RELEASE variables instead.)
+    if(MSVC AND Python3_LIBRARY_RELEASE)
+        if(Python3_LIBRARY_DEBUG AND NOT EXISTS "${Python3_LIBRARY_DEBUG}")
+            set(Python3_LIBRARY_DEBUG "${Python3_LIBRARY_RELEASE}")
+        endif()
+        set(Python3_LIBRARIES
+            "$<$<CONFIG:Debug>:${Python3_LIBRARY_DEBUG}>$<$<NOT:$<CONFIG:Debug>>:${Python3_LIBRARY_RELEASE}>")
     endif()
     add_odbg_plugin(odbg-python)
     target_include_directories(odbg-python PRIVATE ${Python3_INCLUDE_DIRS})
