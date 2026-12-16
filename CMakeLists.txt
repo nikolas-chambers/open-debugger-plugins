@@ -38,20 +38,27 @@ add_odbg_plugin(odbg-anti_anti)
 # package and the example pyplugins/ + scripts/ are shipped next to the DLL.
 find_package(Python3 QUIET COMPONENTS Development.Embed)
 if(Python3_FOUND)
-    # The python.org installer ships only the release import lib; a Debug
-    # build otherwise asks the linker for python3xx_d.lib, which does not
-    # exist (and the DEBUG/RELEASE variables FindPython3 reports do not
-    # reliably override that). Link the release import lib from the Python
-    # prefix directly, for every config.
+    # The python.org installer ships only the release import lib. It is
+    # linked explicitly below for every config, and Debug builds also need
+    # a python3xx_d.lib sitting on the link path: CPython's pyconfig.h
+    # auto-links one via #pragma comment(lib, ...) under _DEBUG, whatever
+    # CMake says. Stage a copy of the release lib under the debug name in
+    # the build tree and search there (see target_link_directories below).
+    set(_pydlib "")
     if(MSVC)
         get_filename_component(_pyprefix "${Python3_INCLUDE_DIRS}" DIRECTORY)
         set(_pyrellib "${_pyprefix}/libs/python${Python3_VERSION_MAJOR}${Python3_VERSION_MINOR}.lib")
-        message(STATUS "odbg-python: release lib '${_pyrellib}' (DEBUG='${Python3_LIBRARY_DEBUG}' RELEASE='${Python3_LIBRARY_RELEASE}')")
         if(EXISTS "${_pyrellib}")
             set(Python3_LIBRARIES "${_pyrellib}")
+            set(_pydlib "${CMAKE_BINARY_DIR}/pylib/python${Python3_VERSION_MAJOR}${Python3_VERSION_MINOR}_d.lib")
+            file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/pylib")
+            configure_file("${_pyrellib}" "${_pydlib}" COPYONLY)
         endif()
     endif()
     add_odbg_plugin(odbg-python)
+    if(MSVC AND _pydlib)
+        target_link_directories(odbg-python PRIVATE "${CMAKE_BINARY_DIR}/pylib")
+    endif()
     target_include_directories(odbg-python PRIVATE ${Python3_INCLUDE_DIRS})
     target_link_libraries(odbg-python PRIVATE ${Python3_LIBRARIES})
 
